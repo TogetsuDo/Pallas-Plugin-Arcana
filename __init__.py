@@ -12,7 +12,11 @@ from nonebot.plugin import PluginMetadata
 from nonebot.rule import Rule
 from nonebot.typing import T_State
 
-from pallas.api.commands import event_targets_self
+from pallas.api.commands import (
+    command_limit_list,
+    command_limit_row,
+    event_targets_self,
+)
 from pallas.api.logging import format_plugin_event, register_plugin_startup_ready
 from pallas.api.metadata import (
     PLUGIN_EXTRA_VERSION,
@@ -51,6 +55,7 @@ __plugin_meta__ = PluginMetadata(
         "command_permissions": [
             {"id": "arcana.draw", "label": "牛牛塔罗牌", "default": "everyone"},
         ],
+        "command_limits": command_limit_list(command_limit_row("arcana.draw", 1)),
         "llm_tools": [
             llm_command_tool_row(
                 name="arcana.draw",
@@ -162,7 +167,11 @@ async def handle_arcana_msg(bot: Bot, event: GroupMessageEvent, state: T_State):
             cache = Arcana.get_arcana_cache()
             userid = str(event.user_id)
             cached = cache.get(userid)
-            if cached and cached.get("time") == today and isinstance(cached.get("result"), dict):
+            if (
+                cached
+                and cached.get("time") == today
+                and isinstance(cached.get("result"), dict)
+            ):
                 result = cached["result"]
             else:
                 Arcana.update_arcana_cache(userid, result)
@@ -174,8 +183,12 @@ async def handle_arcana_msg(bot: Bot, event: GroupMessageEvent, state: T_State):
         position = "逆位" if reversed_flag else "正位"
         card_name = f"{card['name']}（{position}）"
         info = card["info"]
-        description = info["reverseDescription"] if reversed_flag else info["description"]
-        image_path = PLUGIN_DIR / (info["reverseImgUrl"] if reversed_flag else info["imgUrl"])
+        description = (
+            info["reverseDescription"] if reversed_flag else info["description"]
+        )
+        image_path = PLUGIN_DIR / (
+            info["reverseImgUrl"] if reversed_flag else info["imgUrl"]
+        )
         image_bytes = await asyncio.to_thread(image_path.read_bytes)
         msg: Message = (
             MessageSegment.image(file=image_bytes)
